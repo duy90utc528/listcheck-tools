@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CSV Exclusion Checker — Remove Excluded Emails From a CSV Free</title>
+<meta name="description" content="Free CSV exclusion checker: paste a contacts CSV and an exclusion (suppression) list to see which rows to keep, exclude, dedupe or review. Runs locally, nothing uploaded.">
+<meta name="robots" content="index,follow">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is a CSV exclusion checker?", "acceptedAnswer": {"@type": "Answer", "text": "It is a tool that compares a contacts CSV against an exclusion (suppression) list and tells you, row by row, which contacts to keep and which to remove before you email or import them. ListCheck does this in your browser and explains every decision."}}, {"@type": "Question", "name": "How do I format the exclusion list?", "acceptedAnswer": {"@type": "Answer", "text": "Either one email address per line, or a CSV file with a header row containing an email column — for example an unsubscribe or suppression export with email,reason columns. Matching is case-insensitive, so Alice@Acme.com and alice@acme.com are treated as the same address."}}, {"@type": "Question", "name": "Is my CSV uploaded anywhere?", "acceptedAnswer": {"@type": "Answer", "text": "No. The check runs entirely in your browser using JavaScript on this page. Nothing is sent to a server, stored, or shared. You can even disconnect from the internet after the page loads and it will still work."}}, {"@type": "Question", "name": "Why only 25 rows for free?", "acceptedAnswer": {"@type": "Answer", "text": "The free checker is a preview so you can verify the logic on a sample of your data. ListCheck Offline ($19, one-time) checks up to 1,000 rows on your own machine, and the Reviewed Service ($49 per run) checks your full file and returns a cleaned CSV, the excluded list, and a reason report within 48 hours."}}, {"@type": "Question", "name": "Does it verify that emails are deliverable or consented?", "acceptedAnswer": {"@type": "Answer", "text": "No. ListCheck checks data you own: exclusion matching, duplicates, and basic email format. It does not verify mailbox deliverability, does not check consent, and never modifies your CRM or any other system."}}, {"@type": "Question", "name": "What happens if my CSV has no email column?", "acceptedAnswer": {"@type": "Answer", "text": "You will see an error naming the columns that were found, so you can rename your email column to 'email' and re-run. The checker never guesses which column holds the addresses."}}, {"@type": "Question", "name": "Can it handle commas inside fields, like \"Acme, Inc.\"?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Standard CSV quoting is supported, including quoted commas and doubled quotes inside a quoted field, so company names and job titles with commas do not shift your columns."}}]}</script>
+<p class="price"><a href="https://duyutc.gumroad.com/l/quqqbi">Order the full check on Upwork — $19 / $49 / $99 tiers</a></p>
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;max-width:880px;margin:0 auto;padding:40px 20px 64px;line-height:1.6;color:#17202a;background:#fff}
+h1{font-size:2rem;line-height:1.2;margin-bottom:.4em}
+h2{margin-top:2em;font-size:1.35rem}
+h3{margin-bottom:.3em}
+label{font-weight:600;display:block;margin-top:1.2em}
+textarea{width:100%;min-height:140px;font-family:ui-monospace,Consolas,monospace;font-size:.92rem;padding:10px;border:1px solid #b9c2cc;border-radius:8px;margin-top:6px}
+button{background:#0b6e4f;color:#fff;border:0;padding:13px 22px;border-radius:8px;font-size:1rem;font-weight:600;cursor:pointer;margin-top:16px}
+button:hover{background:#095c42}
+table{border-collapse:collapse;width:100%;margin-top:16px;font-size:.95rem}
+td,th{border:1px solid #d3dae1;padding:7px 10px;text-align:left;word-break:break-all}
+th{background:#f4f6f8}
+.keep{color:#0b6e4f;font-weight:600}.excluded{color:#b00020;font-weight:600}
+.duplicate{color:#b26a00;font-weight:600}.review{color:#6a1b9a;font-weight:600}
+.note,.cta{background:#f4f6f8;padding:16px 20px;border-radius:10px;margin-top:28px}
+.error{background:#fdecec;border:1px solid #b00020;color:#7a0016;padding:12px 16px;border-radius:8px}
+.truncated{background:#fff4e0;border:1px solid #b26a00;padding:12px 16px;border-radius:8px}
+.price{font-size:1.15rem}
+footer{margin-top:48px;color:#5a6a78;font-size:.9rem;border-top:1px solid #e2e8ee;padding-top:16px}
+</style>
+</head>
+<body>
+<main>
+<h1>CSV Exclusion Checker: keep excluded emails out of your list</h1>
+<p>You have a contacts CSV and a list of people who must <strong>not</strong> be contacted or imported — unsubscribes, existing customers, competitors, bounced addresses, a do-not-contact suppression list. This free CSV exclusion checker compares the two and gives every row a decision with a reason: <strong>keep</strong>, <strong>excluded</strong>, <strong>duplicate</strong>, or <strong>review</strong>.</p>
+<p>Paste up to 25 rows below and run the check instantly. Everything happens locally in your browser — your CSV is never uploaded to a server, so you can test with real data you own.</p>
+
+<section aria-label="Free checker">
+<label for="contacts">1. Contacts CSV (must contain an email column)</label>
+<textarea id="contacts" spellcheck="false">email,name,company
+alice@acme.com,Alice,Acme
+bob@globex.com,Bob,Globex
+alice@acme.com,Alice A,Acme
+carol@initech.com,Carol,Initech
+not-an-email,Dan,Unknown
+erin@umbrella.com,Erin,Umbrella</textarea>
+<label for="exclusion">2. Exclusion list — one email per line, or a CSV with an email column</label>
+<textarea id="exclusion" spellcheck="false">carol@initech.com
+erin@umbrella.com</textarea>
+<p><button type="button" onclick="run()">Check exclusions for free</button></p>
+<div id="out" aria-live="polite"></div>
+<p>The sample above is prefilled so you can see the result format immediately: 2 keep, 2 excluded, 1 duplicate, 1 review. Replace it with your own data — the free check covers the first 25 rows and tells you if your file was truncated.</p>
+</section>
+
+<h2>How to use it</h2>
+<ol>
+<li>Paste your contacts CSV in the first box. It needs a header row with an <code>email</code> column; other columns (name, company, anything) are ignored. Quoted fields containing commas, like <code>"Acme, Inc."</code>, are handled correctly.</li>
+<li>Paste your exclusion list in the second box — either one email per line, or a CSV export that has an <code>email</code> column (for example an unsubscribe export with <code>email,reason</code> columns).</li>
+<li>Click the check button. You get a per-row table: each email, its decision, and the exact reason, plus a summary count.</li>
+<li>Remove the excluded and duplicate rows from your file, fix or drop the rows flagged for review, and use the keep rows with confidence.</li>
+</ol>
+
+<h2>What checks run</h2>
+<p>Each of the first 25 rows is checked in this order:</p>
+<ul>
+<li><strong>Invalid email format → review.</strong> Addresses that are not shaped like an email (missing @, missing domain, spaces) are flagged so a human can fix or remove them instead of silently importing junk.</li>
+<li><strong>On the exclusion list → excluded.</strong> Exact email matching, case-insensitive, against every address in your exclusion list or exclusion CSV.</li>
+<li><strong>Seen earlier in the file → duplicate.</strong> The first occurrence is kept; later repeats of the same email are flagged as duplicates.</li>
+<li><strong>Otherwise → keep.</strong> The row passed all three checks and is not on your exclusion list.</li>
+</ul>
+<p>Every row gets a decision and a written reason, so the result is an auditable log you can show a colleague — not just a silently filtered file.</p>
+
+<div class="cta" id="get-full-check">
+<h2>Need the full check?</h2>
+<p class="price"><strong>ListCheck Offline — $19 once.</strong> Check up to 1,000 rows with the same dedupe, exclusion matching and per-row decision log, running on your own machine.</p>
+<p class="price"><strong>Reviewed Service — $49 per run.</strong> We check your file and return a cleaned CSV, the excluded list, and a reason report within 48 hours.</p>
+</div>
+
+<h2>Privacy and limits</h2>
+<div class="note">
+<p><strong>Local only, no upload.</strong> This page runs entirely in your browser; your contacts and exclusion list never leave your machine and are not stored anywhere.</p>
+<p><strong>What it does not do:</strong> ListCheck checks data you own. It does not verify mailbox deliverability, does not verify consent or permission, and never modifies your CRM or any other system. Decisions are exact email matches plus basic format checks — review flagged rows yourself before importing or sending.</p>
+</div>
+
+<h2>Frequently asked questions</h2>
+<h3>What is a CSV exclusion checker?</h3>
+<p>It is a tool that compares a contacts CSV against an exclusion (suppression) list and tells you, row by row, which contacts to keep and which to remove before you email or import them. ListCheck does this in your browser and explains every decision.</p>
+<h3>How do I format the exclusion list?</h3>
+<p>Either one email address per line, or a CSV file with a header row containing an email column — for example an unsubscribe or suppression export with email,reason columns. Matching is case-insensitive, so Alice@Acme.com and alice@acme.com are treated as the same address.</p>
+<h3>Is my CSV uploaded anywhere?</h3>
+<p>No. The check runs entirely in your browser using JavaScript on this page. Nothing is sent to a server, stored, or shared. You can even disconnect from the internet after the page loads and it will still work.</p>
+<h3>Why only 25 rows for free?</h3>
+<p>The free checker is a preview so you can verify the logic on a sample of your data. ListCheck Offline ($19, one-time) checks up to 1,000 rows on your own machine, and the Reviewed Service ($49 per run) checks your full file and returns a cleaned CSV, the excluded list, and a reason report within 48 hours.</p>
+<h3>Does it verify that emails are deliverable or consented?</h3>
+<p>No. ListCheck checks data you own: exclusion matching, duplicates, and basic email format. It does not verify mailbox deliverability, does not check consent, and never modifies your CRM or any other system.</p>
+<h3>What happens if my CSV has no email column?</h3>
+<p>You will see an error naming the columns that were found, so you can rename your email column to &#x27;email&#x27; and re-run. The checker never guesses which column holds the addresses.</p>
+<h3>Can it handle commas inside fields, like &quot;Acme, Inc.&quot;?</h3>
+<p>Yes. Standard CSV quoting is supported, including quoted commas and doubled quotes inside a quoted field, so company names and job titles with commas do not shift your columns.</p>
+</main>
+<footer><p>ListCheck — pre-import CSV exclusion checking. Free preview: 25 rows, local only. ListCheck Offline: $19 for up to 1,000 rows. Reviewed Service: $49 per run.</p></footer>
+<script>
+
+// LISTCHECK-CORE-START
+function escapeHtml(value) {
+  return String(value == null ? "" : value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function parseCSVRows(text) {
+  var rows = [], row = [], field = "", inQuotes = false, i, c, next;
+  var s = String(text == null ? "" : text).replace(/^\uFEFF/, "");
+  for (i = 0; i < s.length; i++) {
+    c = s[i]; next = s[i + 1];
+    if (inQuotes) {
+      if (c === '"' && next === '"') { field += '"'; i++; }
+      else if (c === '"') { inQuotes = false; }
+      else { field += c; }
+    } else if (c === '"' && field.trim() === "") {
+      inQuotes = true; field = "";
+    } else if (c === ",") {
+      row.push(field.trim()); field = "";
+    } else if (c === "\n" || c === "\r") {
+      if (c === "\r" && next === "\n") i++;
+      row.push(field.trim()); field = "";
+      if (row.some(function (v) { return v !== ""; })) rows.push(row);
+      row = [];
+    } else {
+      field += c;
+    }
+  }
+  row.push(field.trim());
+  if (row.some(function (v) { return v !== ""; })) rows.push(row);
+  return rows;
+}
+
+function findEmailColumn(header) {
+  var names = ["email", "e-mail", "email address", "email_address", "emailaddress"];
+  for (var i = 0; i < header.length; i++) {
+    if (names.indexOf(String(header[i]).trim().toLowerCase()) !== -1) return i;
+  }
+  return -1;
+}
+
+function parseExclusionList(text) {
+  var raw = String(text == null ? "" : text).trim();
+  if (!raw) return { emails: new Set(), error: null };
+  var firstLine = raw.split(/\r?\n/).filter(function (l) { return l.trim(); })[0] || "";
+  var emails = new Set();
+  // CSV format: a header row containing commas, e.g. email,reason
+  if (firstLine.indexOf(",") !== -1) {
+    var rows = parseCSVRows(raw);
+    var idx = rows.length ? findEmailColumn(rows[0]) : -1;
+    if (idx === -1) {
+      return { emails: emails, error: "Exclusion CSV has no email column. Found columns: " +
+        (rows.length ? rows[0].join(", ") : "(none)") +
+        ". Add an 'email' column, or paste one email per line instead." };
+    }
+    rows.slice(1).forEach(function (r) {
+      var e = String(r[idx] || "").trim().toLowerCase();
+      if (e) emails.add(e);
+    });
+    return { emails: emails, error: null };
+  }
+  // Plain lines: one email per line (a lone "email" header line is skipped)
+  raw.split(/\r?\n/).forEach(function (line) {
+    var e = line.trim().replace(/^"|"$/g, "").trim().toLowerCase();
+    if (e && e !== "email" && e !== "e-mail") emails.add(e);
+  });
+  return { emails: emails, error: null };
+}
+
+var FREE_ROW_LIMIT = 25;
+
+function checkContacts(contactsText, exclusionText, limit) {
+  var maxRows = typeof limit === "number" ? limit : FREE_ROW_LIMIT;
+  var rows = parseCSVRows(contactsText);
+  if (!rows.length) {
+    return { ok: false, error: "No contacts found. Paste a CSV with a header row that includes an email column." };
+  }
+  var header = rows[0];
+  var emailIdx = findEmailColumn(header);
+  if (emailIdx === -1) {
+    return { ok: false, error: "Missing email column: your contacts CSV must contain an 'email' column. Found columns: " +
+      header.join(", ") + ". Rename your email column to 'email' and try again." };
+  }
+  var exclusion = parseExclusionList(exclusionText);
+  if (exclusion.error) return { ok: false, error: exclusion.error };
+
+  var dataRows = rows.slice(1);
+  var totalRows = dataRows.length;
+  var checkedRows = dataRows.slice(0, maxRows);
+  var seen = new Set();
+  var counts = { keep: 0, excluded: 0, duplicate: 0, review: 0 };
+  var results = checkedRows.map(function (r, i) {
+    var email = String(r[emailIdx] || "").trim().toLowerCase();
+    var decision, reason;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      decision = "review"; reason = "Invalid email format — review before importing";
+    } else if (exclusion.emails.has(email)) {
+      decision = "excluded"; reason = "On exclusion list";
+    } else if (seen.has(email)) {
+      decision = "duplicate"; reason = "Duplicate of an earlier row";
+    } else {
+      decision = "keep"; reason = "Passed all checks";
+    }
+    seen.add(email);
+    counts[decision]++;
+    return { row: i + 2, email: email, decision: decision, reason: reason };
+  });
+  return {
+    ok: true, results: results, counts: counts,
+    totalRows: totalRows, checkedRows: checkedRows.length,
+    truncated: totalRows > maxRows, limit: maxRows,
+    exclusionCount: exclusion.emails.size
+  };
+}
+
+function renderResultsHTML(result) {
+  if (!result.ok) {
+    return '<p class="error" role="alert">' + escapeHtml(result.error) + "</p>";
+  }
+  var html = "<p><strong>" + result.checkedRows + " of " + result.totalRows + " rows checked:</strong> " +
+    result.counts.keep + " keep, " + result.counts.excluded + " excluded, " +
+    result.counts.duplicate + " duplicate, " + result.counts.review + " review.</p>";
+  if (result.truncated) {
+    html += '<p class="truncated" role="note">Truncated: only the first ' + result.limit +
+      " of " + result.totalRows + " rows were checked in this free preview. " +
+      "ListCheck Offline ($19) checks up to 1,000 rows, and the Reviewed Service ($49) checks your full file for you.</p>";
+  }
+  html += "<table><thead><tr><th>Row</th><th>Email</th><th>Decision</th><th>Reason</th></tr></thead><tbody>";
+  result.results.forEach(function (r) {
+    html += "<tr><td>" + r.row + "</td><td>" + escapeHtml(r.email) +
+      '</td><td class="' + escapeHtml(r.decision) + '">' + escapeHtml(r.decision) +
+      "</td><td>" + escapeHtml(r.reason) + "</td></tr>";
+  });
+  html += "</tbody></table>";
+  return html;
+}
+// LISTCHECK-CORE-END
+
+function run() {
+  var result = checkContacts(
+    document.getElementById("contacts").value,
+    document.getElementById("exclusion").value
+  );
+  document.getElementById("out").innerHTML = renderResultsHTML(result);
+}
+</script>
+</body>
+</html>
